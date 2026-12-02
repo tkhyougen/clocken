@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clockenflap 2026 Unofficial App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f4d3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CF26">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<style>
+:root{--bg:#0f1a17;--card:#1a2a25;--card2:#23382f;--text:#f1fff8;--sub:#94b3a6;--accent:#ff6f7d;--line:#2f4a40}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Sans","Noto Sans JP","PingFang HK",sans-serif;background:var(--bg);color:var(--text);padding-bottom:70px}
+header{padding:10px 16px;background:linear-gradient(135deg,#ed6f77,#f9ee7d);color:#1f4d3f;position:sticky;top:0;z-index:1000}
+header h1{margin:0;font-size:20px;letter-spacing:-.5px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#12201b;border-top:1px solid var(--line);z-index:1000}
+nav button{flex:1;padding:8px 0;background:none;border:0;color:var(--sub);font-size:10px}
+nav button span{display:block;font-size:20px}
+nav button.active{color:var(--accent)}
+section{display:none;padding:12px}
+section.active{display:block}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid #4d7565;background:none;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block}
+.chip.off{opacity:.35}
+#genreChips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px 2px}
+#genreChips::-webkit-scrollbar{display:none}
+#genreChips .chip{flex:none;white-space:nowrap}
+.chip.none{border-color:#b0b8b4;color:#b0b8b4}
+.chip.none.on{background:#b0b8b4;color:#0f1a17;font-weight:bold}
+.chip.fav{border-color:#ffe14d;color:#ffe14d}
+.chip.fav.on{background:#ffe14d;color:#1f3d2f;font-weight:bold}
+.chip.all{border-color:#7cd4ff;color:#7cd4ff}
+.chip.all.on{background:#7cd4ff;color:#0f1a17;font-weight:bold}
+#favNote{font-size:12px;color:var(--sub);background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+#ttWrap{overflow:auto;position:relative;border-radius:12px;background:var(--card);height:74vh;min-height:420px;-webkit-overflow-scrolling:touch}
+#tt{position:relative}
+.ttHead{position:sticky;top:0;z-index:9;display:flex;height:40px}
+.ttCorner{position:sticky;left:0;z-index:10;flex:none;width:44px;background:#23382f;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:9px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.ttStage{flex:none;width:110px;background:var(--card2);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:10px;font-weight:bold;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;cursor:pointer;padding:0 3px}
+.gridLine{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.gridLine.half{border-top:1px dashed #243a31}
+.colLine{position:absolute;width:0;border-left:1px solid var(--line)}
+.tcWrap{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.timecol{position:sticky;left:0;width:44px;height:100%;background:#1c2e27;border-right:1px solid var(--line);pointer-events:auto}
+.hourLabel{position:absolute;right:4px;font-size:11px;color:var(--sub)}
+.act{position:absolute;border-radius:8px;padding:3px 5px;font-size:12px;overflow:hidden;color:#fff;line-height:1.2;cursor:pointer}
+.act b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2);line-clamp:var(--cl,2);overflow:hidden;word-break:break-word;padding-right:18px;font-size:12px}
+.act i{display:block;font-style:normal;font-size:10px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .sp{color:#1ed760;font-weight:bold}
+.act.now{outline:3px solid #fff;box-shadow:0 0 14px #fffa;z-index:2}
+.act.past{opacity:.4}
+.act .star{position:absolute;right:0;top:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#ffffffaa}
+.act.fav .star{color:#ffe14d}
+.act.fam{background:repeating-linear-gradient(45deg,#555,#555 8px,#666 8px,#666 16px)!important;color:#ddd;cursor:default}
+#nowLine{position:absolute;left:0;height:2px;background:#ff3b3b;z-index:7;pointer-events:none;width:100%}
+#nowTag{position:sticky;left:0;display:block;width:max-content;margin-top:-8px;background:#ff3b3b;color:#fff;font-size:10px;font-weight:bold;padding:1px 5px;border-radius:0 6px 6px 0}
+.demo{font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.days{display:flex;gap:6px;margin-bottom:8px}
+.days button{flex:1;padding:5px 2px;line-height:1.3;white-space:nowrap;border-radius:10px;border:1px solid #4d7565;background:none;color:var(--text);font-size:13px}
+.days button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:bold}
+.days button small{font-size:10px;opacity:.8;font-weight:normal}
+.days button.today::after{content:" ●";color:#ffe14d}
+.banner{background:#f9ee7d22;border:1px solid #f9ee7d66;border-radius:8px;padding:6px 10px;font-size:12px;margin-bottom:10px}
+.wNow{display:flex;align-items:center;gap:16px}
+.wNow .big{font-size:56px}
+.wHours{display:flex;overflow-x:auto;gap:8px}
+.wH{min-width:62px;text-align:center;background:var(--card2);border-radius:10px;padding:8px 4px;font-size:12px}
+.wH .e{font-size:24px}
+.warn{background:#ff4d4d33;border:1px solid #ff4d4d;border-radius:8px;padding:8px;margin-top:8px;font-size:13px}
+#map{height:calc(100vh - 230px);min-height:420px;border-radius:12px;background:#6fa8a6}
+.pinwrap{overflow:visible}
+.pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #1f4d3f;font-size:13px;box-shadow:0 1px 4px #0008;line-height:1}
+.pin.stage{width:auto;height:auto;border-radius:999px;background:#f9ee7d;color:#1f4d3f;font-weight:800;font-size:11px;padding:3px 8px;white-space:nowrap;border-width:2px}
+.pin.stage.live{background:#ff3b3b;color:#fff;border-color:#fff}
+.leaflet-popup-content{font-size:13px;line-height:1.5;color:#123}
+.leaflet-popup-content .pl{display:flex;gap:6px}
+.leaflet-popup-content .pl.nw{font-weight:bold;color:#d6203a}
+.fxbox{display:flex;flex-direction:column;gap:10px}
+.fxrow{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:12px;padding:10px 12px}
+.fxrow label{font-weight:bold;width:64px;flex:none;font-size:14px}
+.fxrow label small{display:block;font-weight:normal;color:var(--sub);font-size:10px}
+.fxrow input{flex:1;min-width:0;background:transparent;border:0;border-bottom:2px solid #4d7565;color:var(--text);font-size:26px;font-weight:bold;text-align:right;padding:4px 2px;outline:none}
+.fxrow input:focus{border-bottom-color:var(--accent)}
+.fxswap{align-self:center;font-size:18px;color:var(--sub)}
+.fxquick{display:flex;gap:6px;flex-wrap:wrap}
+.fxrate{font-size:20px;font-weight:bold}
+.xcard a{display:block;padding:12px;margin-bottom:8px;border-radius:10px;background:var(--card2);color:var(--text);text-decoration:none;font-size:14px}
+.xcard a small{display:block;color:var(--sub);font-size:11px;margin-top:2px}
+header{padding-top:max(10px,env(safe-area-inset-top))}
+nav{padding-bottom:env(safe-area-inset-bottom)}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+#netBar{display:none;background:#b8860b;color:#fff;font-size:12px;padding:4px 12px;text-align:center}
+#netBar.show{display:block}
+#updBar{display:none;background:#2f8fd6;color:#fff;font-size:12px;padding:6px 12px;text-align:center;cursor:pointer}
+#updBar.show{display:block}
+#instBox{display:none}
+#instBox.show{display:block}
+.chip.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.danger{border-color:#ff6f7d;color:#ff9aa4}
+a{color:#7cd4ff}
+.note{font-size:11px;color:var(--sub);line-height:1.5}
+.shopArea{margin-bottom:12px}
+.shopArea h3{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.shopList{display:flex;flex-wrap:wrap;gap:6px}
+.shopList a{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid #4d7565;background:var(--card2);color:var(--text);text-decoration:none;font-size:12px;line-height:1.3}
+.shopList a small{opacity:.75;font-size:10px}
+.disclaimer{padding:10px 16px 14px;text-align:center;font-size:11px;line-height:1.6;color:var(--sub);opacity:.85}
+</style>
+</head>
+<body>
+<div id="netBar">📴 オフラインです。タイムテーブル・地図は使えます（天気・為替は最後に取得した値）</div>
+<div id="updBar">🔄 新しいバージョンがあります。タップして更新</div>
+<header>
+  <h1>Clockenflap 2026</h1>
+  </header>
+
+<!-- ===== タイムテーブル ===== -->
+<section id="s-tt" class="active">
+  <div class="days" id="dayTabs"></div>
+  <div id="dayBanner"></div>
+  <div class="chips" id="genreChips"></div>
+  <div id="favNote" style="display:none"></div>
+  <div id="ttWrap"><div id="tt"></div></div>
+  <div class="note" style="margin:6px 2px">
+    ※ アクトをタップ → <b>Spotify</b>が開きます。右上の☆でお気に入り（端末に保存）。ステージ名（上の見出し）をタップ → 地図で場所を表示。縦にスクロールで時間、横にスクロールでステージが動きます。<br>
+    ※ 時刻はすべて<b>香港時間(HKT)</b>。日本時間は −1時間（HKT 21:00 = JST 22:00）。
+  </div>
+  <div class="card" id="instBox">
+    <div style="font-weight:bold;margin-bottom:4px">📲 ホーム画面に追加するとアプリとして使えます</div>
+    <div class="note" id="instText"></div>
+    <button class="chip primary" id="instBtn" style="margin-top:8px;display:none">＋ ホーム画面に追加</button>
+    <button class="chip" id="instClose" style="margin-top:8px">閉じる</button>
+  </div>
+  <div class="card demo" style="margin-top:8px">
+    <label><input type="checkbox" id="demoToggle"> デモ時間（開催前の動作確認用）</label>
+    <input type="range" id="demoSlider" min="780" max="1380" step="5" style="flex:1;min-width:140px" disabled>
+    <span id="demoLabel"></span>
+  </div>
+</section>
+
+<!-- ===== 天気 ===== -->
+<section id="s-weather">
+  <div class="card" id="wCard">読み込み中…</div>
+  <div class="card"><div style="font-weight:bold;margin-bottom:8px" id="wTitle">時間別</div><div class="wHours" id="wHours"></div></div>
+  <div class="card note">データ提供: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（APIキー不要）。予報は最大16日先まで。公式の警報は <a href="https://www.hko.gov.hk/en/index.html" target="_blank" rel="noopener">香港天文台(HKO)</a> を必ず確認してください。</div>
+</section>
+
+<!-- ===== 地図 ===== -->
+<section id="s-map">
+  <div class="chips" id="poiChips"></div>
+  <div id="map"></div>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+    <a class="chip" target="_blank" rel="noopener" id="gmapLink">Googleマップで会場を開く ↗</a>
+    <button class="chip" id="resetMap">全体表示に戻す</button>
+  </div>
+  <div class="note" style="margin-top:8px">地図は公式の会場マップ（CF26 MAP V6）です。ピンの位置は画像から手作業で置いた概略位置です。ステージのピンをタップするとその日の出演者を表示します。</div>
+
+  <div class="card" style="margin-top:12px">
+    <div style="font-weight:bold;margin-bottom:4px">🍴 出店するお店を Googleマップで探す</div>
+    <div class="note" style="margin-bottom:10px">タップすると、<b>香港の街中にある実店舗</b>を Googleマップで検索します。フェス会場内の屋台の位置ではありません。同名の別のお店が出ることもあります。</div>
+    <div id="shopAreas"></div>
+  </div>
+
+</section>
+
+<!-- ===== 為替 ===== -->
+<section id="s-fx">
+  <div class="card">
+    <div class="note">最新レート</div>
+    <div class="fxrate" id="fxRate">読み込み中…</div>
+    <div class="note" id="fxMeta"></div>
+  </div>
+  <div class="card fxbox">
+    <div class="fxrow"><label for="fxHKD">HKD<small>香港ドル</small></label><input id="fxHKD" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+    <div class="fxswap">⇅</div>
+    <div class="fxrow"><label for="fxJPY">JPY<small>日本円</small></label><input id="fxJPY" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+    <div class="note">どちらかに入力すると、もう一方が自動で計算されます。下のボタンは押すたびに金額が足されます（例: HK$20 → HK$50 で 70）。HK$ と ¥ のボタンを切り替えると、入力はリセットされます。</div>
+    <div class="fxquick" id="fxQuickHKD"></div>
+    <div class="fxquick" id="fxQuickJPY"></div>
+    <div class="fxquick"><button class="chip danger" id="fxClear">🗑 クリア</button></div>
+  </div>
+  <div class="card note">
+    ※ このレートは金融市場の中間レート（目安）です。実際の両替・クレジットカード・プリペイドでは手数料や上乗せがあり、ここより不利なレートになるのが普通です。<br>
+    データ: <a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter</a>（欧州中央銀行等の公式レート、平日更新）。取得できないときは
+    <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>。オフライン時は前回取得したレートを使います。
+  </div>
+</section>
+
+<!-- ===== X ===== -->
+<section id="s-x">
+  <div class="banner" style="margin-bottom:10px">
+    ⚠️ タップすると <b>X（旧Twitter）のアプリ</b>が開きます（アプリが無い場合はブラウザ）。このアプリには投稿を直接表示しません。
+  </div>
+  <div class="card xcard">
+    <div style="font-weight:bold;margin-bottom:8px">𝕏 で Clockenflap の投稿を見る</div>
+    <div id="xLinks"></div>
+  </div>
+</section>
+
+<footer class="disclaimer">
+  このアプリは非公式です。情報が間違っている可能性があります。<br>
+  This is an unofficial app. Information may be inaccurate.
+</footer>
+
+<nav>
+  <button data-t="tt" class="active"><span>🎵</span>タイムテーブル</button>
+  <button data-t="map"><span>🗺️</span>地図</button>
+  <button data-t="x"><span>𝕏</span>投稿</button>
+  <button data-t="fx"><span>💱</span>為替</button>
+  <button data-t="weather"><span>⛅</span>天気</button>
+</nav>
+
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="spotify-data.js"></script>
+<script>
+/* ================= 設定 ================= */
+const CONFIG = {
+  venueName: "Central Harbourfront Event Space 中環海濱活動空間",
+  tz: "Asia/Hong_Kong",
+  lat: 22.2839043, lon: 114.1625083,        // OpenStreetMap(Nominatim)より
+  xQueries: [                                // Xの検索リンク。[表示名, 検索語, 補足]
+    ["#Clockenflap の最新投稿", "#Clockenflap", "いちばん基本"],
+    ["クロッケンフラップ の投稿", "クロッケンフラップ", "カタカナ表記の投稿（日本から行く人向け）"],
+    ["#CF26", "#CF26", "略称タグ（※公式タグは要確認）"],
+  ],
+  xOfficial: "clockenflap"                      // 公式アカウント(@の後)。公式サイトのリンク先で確認済み
+};
+
+/* ジャンルは Spotify から取得できた場合はそちらを優先（spotify-data.js）。無ければ下の暫定値。 */
+const GENRES = {
+  "ROCK":"#d6455a","INDIE":"#8a5ad6","POP":"#d6559c","HIPHOP":"#b8860b",
+  "ELECTRONIC":"#2f8fd6","JAZZ":"#1f9a73","WORLD":"#c2652a"
+};
+const STAGES = ["HARBOURFLAP STAGE","ORBIT STAGE","PARK STAGE","ROBOT STAGE","POLY* TECHNIC","MINKY MAX"];
+const DAYS = [
+  {id:"fri",date:"2026-12-04",label:"12/4 金",doors:"17:00",start:17,end:23},
+  {id:"sat",date:"2026-12-05",label:"12/5 土",doors:"13:00",start:13,end:23},
+  {id:"sun",date:"2026-12-06",label:"12/6 日",doors:"13:00",start:13,end:23},
+];
+// 形式: ステージ番号|開始|終了|表示名|暫定ジャンル|(任意)Spotify検索名
+const SLOT_TEXT = {
+fri:`
+0|18:45|19:15|GORDON FLANDERS|HIPHOP
+0|20:00|21:00|MALCOLM TODD|INDIE
+0|21:45|22:45|KESHI|POP
+1|17:45|18:30|晚安莉莉 GOODNIGHT LILLIE|POP|晚安莉莉
+1|19:15|20:00|FAZERDAZE|INDIE
+1|21:00|22:15|SOFI TUKKER|ELECTRONIC
+2|18:00|18:45|TOMII|ELECTRONIC
+2|19:45|20:30|GONG GONG GONG|ROCK
+2|21:00|22:30|HE.R SOUNDSYSTEM|ELECTRONIC|HE.R
+3|17:00|18:30|ENZYME|ELECTRONIC
+3|18:30|19:30|YONG YEE|ELECTRONIC
+3|19:30|20:30|TOM PRICE|ELECTRONIC
+3|20:30|21:30|ROMAN TECHNO (JIMMY/HIDE/KENT)|ELECTRONIC|Roman Techno
+3|21:30|22:30|BYRNE|ELECTRONIC
+4|18:00|19:00|MUII|POP
+4|19:00|20:00|BITING EYE|ROCK
+4|20:00|21:00|NNSCYA 張靜瑜|POP|NNSCYA
+4|21:00|22:00|HIRSK|ELECTRONIC
+5|17:30|18:30|HEIYUEN|ELECTRONIC
+5|19:15|20:00|WAISTY|ELECTRONIC
+5|21:00|21:45|MASABI|WORLD
+`,
+sat:`
+0|13:30|14:15|KAREN Y LOS REMEDIOS|WORLD
+0|14:45|15:30|黃妍 CATH WONG|POP|黃妍
+0|16:30|17:15|HUUN-HUUR-TU|WORLD
+0|18:00|18:45|南洋派對 N.Y.P.D.|WORLD|南洋派對
+0|19:30|20:30|QUEENS OF THE STONE AGE|ROCK
+0|21:15|22:40|HAYLEY WILLIAMS|ROCK
+1|14:15|14:45|家麗 KALAI|POP|家麗
+1|15:30|16:30|張醒嬋 NONO X 夏日麼麼茶 SUMMERTIME SADNESS|POP|夏日麼麼茶
+1|17:15|18:00|PAMI|POP
+1|18:30|19:30|SLEAFORD MODS|ROCK
+1|20:15|21:00|HUSH|POP
+1|21:45|22:35|陳綺貞 CHEER CHEN|INDIE|陳綺貞
+2|13:45|14:30|FLARE|ROCK
+2|15:15|16:00|GWENJI|HIPHOP
+2|17:00|17:45|LUCI GANG FT. RUJÉ, ROHANN|HIPHOP|Luci Gang
+2|18:30|19:15|CHANPAN|HIPHOP
+2|20:00|20:50|LOISEY X GILL MOK|ELECTRONIC|Loisey
+2|21:00|22:30|MARCEL DETTMANN|ELECTRONIC
+3|13:30|16:15|REFER TO FAMILY SCHEDULE|FAMILY
+3|17:00|18:30|HKCR TAKEOVER W/ 祐曦YAU HEI (ASJ) & YUNG WASTE|HIPHOP|祐曦 YAU HEI
+3|18:30|19:30|YEE. (ADAM. + TUESDAY + OSCAR DAYS)|INDIE|YEE.
+3|19:30|20:30|ANNIKA|ELECTRONIC
+3|20:30|22:30|S2 TAKEOVER INVITES FOLD|ELECTRONIC|FOLD
+4|13:30|17:30|REFER TO FAMILY SCHEDULE|FAMILY
+4|18:00|19:00|CELESTIAL 天上|ELECTRONIC|Celestial 天上
+4|19:00|20:00|JVSY (JOVIN)|ELECTRONIC|JVSY
+4|20:00|21:00|CASEY ANDERSON & GIE|POP|Casey Anderson
+4|21:00|22:00|OLIVIER CONG|ELECTRONIC
+5|14:15|15:00|HAE KELS|ELECTRONIC
+5|15:45|16:30|BARNABY BRUCE|INDIE
+5|17:15|18:00|MIKE THE UNSTOPPABLE (ROBOT)|HIPHOP|Mike The Unstoppable
+5|18:45|19:30|BAD BAMBINO|HIPHOP
+5|20:30|21:15|BABY DIWATA|POP
+`,
+sun:`
+0|13:15|14:00|KOWLOON K|HIPHOP
+0|14:45|15:30|SIX60|ROCK
+0|16:30|17:15|五條人 WU TIAO REN|WORLD|五條人
+0|18:00|19:00|HYUKOH|INDIE
+0|19:45|20:45|SLOWDIVE|ROCK
+0|21:30|22:45|TURNSTILE|ROCK
+1|14:00|14:45|COPAK|HIPHOP
+1|15:30|16:15|DANIELA ANDRADE|INDIE
+1|17:00|18:00|DOMI & JD BECK|JAZZ
+1|18:45|19:45|DIGABLE PLANETS|HIPHOP
+1|20:45|21:45|THE JESUS AND MARY CHAIN|ROCK
+2|13:15|14:00|YROCK|ROCK
+2|15:00|15:45|MIDNIGHT COWBOY|ROCK
+2|16:15|17:00|ROOM307|INDIE
+2|17:45|18:30|BREKKY BOY|JAZZ
+2|19:15|20:00|JANE REMOVER|ELECTRONIC
+2|20:45|22:15|KOLLIN|POP
+3|13:30|16:15|REFER TO FAMILY SCHEDULE|FAMILY
+3|17:00|17:45|ELEKTRO MÜLL|ELECTRONIC
+3|18:00|19:30|KEVIN POON (DJ SET)|ELECTRONIC|Kevin Poon
+3|19:30|20:30|SMILEYWORLD|ELECTRONIC
+3|20:30|21:30|FINGERGAP|ROCK
+3|21:30|22:30|HEAVY HK SOUND|ELECTRONIC
+4|13:30|17:30|REFER TO FAMILY SCHEDULE|FAMILY
+4|18:00|19:00|JONAS & NELSON|ELECTRONIC
+4|19:00|20:00|IMMORTAL HUMAN MACHINE|ELECTRONIC
+4|20:00|21:00|LOISEY|ELECTRONIC
+4|21:00|22:00|POLYPUMPKINS|INDIE
+5|14:00|14:45|WHO SAID I'M A DJ?|ELECTRONIC
+5|15:30|16:30|KATAGYAL|WORLD
+5|17:15|18:00|JEZZY|HIPHOP
+5|19:00|19:45|JAY PELMET (ROBOT)|ELECTRONIC|Jay Pelmet
+5|20:45|21:30|DIAMOND|HIPHOP
+`};
+
+/* 国籍(ISOコード)。確信が持てるものだけ記入。空欄(未記入)のアーティストは表示されません。
+   追加・修正するときは "表示名":"コード" を足すだけ。表示名は SLOT_TEXT の名前と完全一致させる。 */
+const COUNTRY = {
+  "MALCOLM TODD":"US","KESHI":"US","SOFI TUKKER":"US","FAZERDAZE":"NZ",
+  "KAREN Y LOS REMEDIOS":"MX","黃妍 CATH WONG":"HK","HUUN-HUUR-TU":"RU","南洋派對 N.Y.P.D.":"HK",
+  "QUEENS OF THE STONE AGE":"US","HAYLEY WILLIAMS":"US","SLEAFORD MODS":"UK","陳綺貞 CHEER CHEN":"TW",
+  "GWENJI":"HK","MARCEL DETTMANN":"DE","BARNABY BRUCE":"HK",
+  "SIX60":"NZ","五條人 WU TIAO REN":"CN","HYUKOH":"KR","SLOWDIVE":"UK","TURNSTILE":"US",
+  "DANIELA ANDRADE":"CA","DOMI & JD BECK":"US","DIGABLE PLANETS":"US","THE JESUS AND MARY CHAIN":"UK",
+  "ROOM307":"HK","JANE REMOVER":"US","HEAVY HK SOUND":"HK","GONG GONG GONG":"CN",
+  "GORDON FLANDERS":"HK","晚安莉莉 GOODNIGHT LILLIE":"HK","NNSCYA 張靜瑜":"HK",
+  "HEIYUEN":"HK","WAISTY":"HK","MASABI":"HK",
+  "家麗 KALAI":"HK","張醒嬋 NONO X 夏日麼麼茶 SUMMERTIME SADNESS":"HK","PAMI":"HK",
+  "HUSH":"TW","FLARE":"HK","LUCI GANG FT. RUJÉ, ROHANN":"HK",
+  "CHANPAN":"US","LOISEY X GILL MOK":"HK","HKCR TAKEOVER W/ 祐曦YAU HEI (ASJ) & YUNG WASTE":"HK",
+  "YEE. (ADAM. + TUESDAY + OSCAR DAYS)":"HK","ANNIKA":"HK","S2 TAKEOVER INVITES FOLD":"HK",
+  "CELESTIAL 天上":"HK","JVSY (JOVIN)":"HK","CASEY ANDERSON & GIE":"HK",
+  "OLIVIER CONG":"HK","HAE KELS":"HK","MIKE THE UNSTOPPABLE (ROBOT)":"HK",
+  "BAD BAMBINO":"HK","BABY DIWATA":"PH","KOWLOON K":"HK",
+  "COPAK":"HK","YROCK":"HK","MIDNIGHT COWBOY":"HK",
+  "BREKKY BOY":"AU","KOLLIN":"HK","ELEKTRO MÜLL":"HK",
+  "KEVIN POON (DJ SET)":"HK","SMILEYWORLD":"HK","FINGERGAP":"HK",
+  "JONAS & NELSON":"HK","IMMORTAL HUMAN MACHINE":"HK","LOISEY":"HK",
+  "POLYPUMPKINS":"HK","WHO SAID I'M A DJ?":"HK","KATAGYAL":"HK",
+  "JEZZY":"HK","JAY PELMET (ROBOT)":"HK","DIAMOND":"HK",
+  "TOMII":"HK","HE.R SOUNDSYSTEM":"HK","ENZYME":"HK",
+  "YONG YEE":"HK","TOM PRICE":"HK","ROMAN TECHNO (JIMMY/HIDE/KENT)":"HK",
+  "BYRNE":"HK","MUII":"HK","BITING EYE":"HK",
+  "HIRSK":"HK"
+};
+
+/* 地図ピン: [種類, アイコン, 名前, x, y, ステージ番号]  座標は venue-map.webp を幅900×高さ1204に縮小した時のpx位置 */
+const POIS = [
+  ["stage","🎤","HARBOURFLAP",752,895,0],
+  ["stage","🎤","ORBIT",776,722,1],
+  ["stage","🎤","PARK",695,98,2],
+  ["stage","🎤","ROBOT",755,340,3],
+  ["stage","🎤","POLY*TECHNIC",625,322,4],
+  ["stage","🎤","MINKYMAX",545,818,5],
+  ["gate","🚪","MAIN ENTRANCE / EXIT",348,1040],
+  ["food","🍴","PARK FOOD BLOCK",665,157],
+  ["food","🍴","ORBIT FOOD BLOCK",520,562],
+  ["food","☕","CAFFEINE CORNER",522,600],
+  ["food","🍜","TAMJAI AVENUE",520,670],
+  ["food","🍴","AMEX GOURMET CLUB",690,1055],
+  ["bar","🍺","MILD & WILD",705,400],
+  ["bar","🍺","CARLSBERG BEER GARDEN",555,203],
+  ["bar","🍺","BAR",495,112],
+  ["bar","🍺","BAR",634,626],
+  ["bar","🍺","BAR",627,910],
+  ["bar","🍺","BAR",619,1105],
+  ["toilet","🚻","RESTROOM",724,205],
+  ["toilet","🚻","RESTROOM",793,534],
+  ["toilet","🚻","RESTROOM",528,1092],
+  ["baby","🍼","BABY CARE",603,216],
+  ["aid","➕","FIRST AID",634,217],
+  ["aid","➕","FIRST AID",793,561],
+  ["aid","➕","FIRST AID",627,855],
+  ["aid","➕","FIRST AID",464,942],
+  ["water","💧","WATER",663,217],
+  ["water","💧","WATER",798,588],
+  ["water","💧","WATER",430,931],
+  ["info","ℹ️","INFO",399,945],
+  ["shop","🛍","FESTIVAL CONVENIENCE STORE",668,527],
+  ["shop","🛍","MERCHANDISE",715,570],
+  ["fun","🎈","FLOATING KIN",580,95],
+  ["fun","🎧","SOUND DOME",555,255],
+  ["fun","🗿","THE ORIGIN",712,265],
+  ["fun","🎨","FAMILY WORKSHOP",575,298],
+  ["fun","🏰","BOUNCY CASTLE",585,395],
+  ["fun","🚕","KARAOKE CAB",665,458],
+  ["fun","👗","DRESS UP / FACE PAINTING",582,457],
+  ["fun","🕹","GAMES",612,590],
+  ["fun","🎙","THE FUTURE ROCKS STUDIO",648,738],
+  ["fun","🥂","VIP LOUNGE",645,805],
+  ["fun","🎈","BALLOON CHAIN",503,880],
+  ["fun","🍄","MUSHROOMS",545,1020],
+  ["exit","🏃","EMERGENCY EXIT",505,38],
+  ["exit","🏃","EMERGENCY EXIT",718,45],
+  ["exit","🏃","EMERGENCY EXIT",765,148],
+  ["exit","🏃","EMERGENCY EXIT",774,228],
+  ["exit","🏃","EMERGENCY EXIT",808,621],
+  ["exit","🏃","EMERGENCY EXIT",808,830],
+  ["exit","🏃","EMERGENCY EXIT",810,992],
+];
+const POI_LABEL={stage:"🎤ステージ",food:"🍴フード",bar:"🍺バー",toilet:"🚻トイレ",baby:"🍼ベビー",aid:"➕救護",water:"💧給水",info:"ℹ️案内",shop:"🛍ショップ",fun:"🎈企画",gate:"🚪入口",exit:"🏃非常口"};
+const POI_DEFAULT_OFF=new Set(["exit"]);
+const MAP_W=900, MAP_H=1204;
+
+/* ================= 共通 ================= */
+const $ = s=>document.querySelector(s);
+const toMin = t=>{const [h,m]=t.split(":").map(Number);return h*60+m};
+const pad = n=>String(n).padStart(2,"0");
+const fmt = m=>pad(Math.floor(m/60))+":"+pad(Math.floor(m%60));
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const QS = new URLSearchParams(location.search);
+
+// テスト用: ?at=2026-12-05T19:30 で香港時間の「いま」を固定できる
+const AT=QS.get("at");
+const OFFSET=AT?(new Date(AT.length===16?AT+":00+08:00":AT.replace(" ","+")).getTime()-Date.now()):0;
+function hktNow(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:CONFIG.tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date(Date.now()+OFFSET)).map(x=>[x.type,x.value]));
+  return {date:`${p.year}-${p.month}-${p.day}`,min:(+p.hour)*60+(+p.minute)+(+p.second)/60};
+}
+
+const SD = window.SPOTIFY_DATA||{};
+const SLOTS = {};
+for(const [d,txt] of Object.entries(SLOT_TEXT)){
+  SLOTS[d]=txt.trim().split("\n").map(l=>{
+    const [s,a,b,name,g,q]=l.split("|");
+    const sp=SD[name]||null;
+    return {s:+s,a:toMin(a),b:toMin(b),name,c:COUNTRY[name]||"",g:(sp&&sp.cat)||g,q:(q&&q.trim())||name.replace(/\(.*?\)/g,"").trim(),url:sp&&sp.url,sg:(sp&&sp.genres)||[]};
+  });
+}
+const spotifyUrl=x=>x.url||("https://open.spotify.com/search/"+encodeURIComponent(x.q));
+
+function goTab(t){
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.t===t));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id==="s-"+t));
+  if(t==="map"){initMap();setTimeout(()=>map.invalidateSize(),50)}
+  if(t==="weather") loadWeather();
+  if(t==="fx") loadFx();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>goTab(b.dataset.t));
+
+/* ================= 1. タイムテーブル ================= */
+const LABEL=44, COLW=110, HEADH=40, PXM=2.2;   // 時間軸の幅 / 1ステージの列幅 / ヘッダ高 / 1分あたりpx
+const GENRE_SHORT={ELECTRONIC:"ELECTRO"};
+const activeGenres=new Set(Object.keys(GENRES));
+let demo=false, demoMin=19*60, userPicked=false;
+let favs=new Set(JSON.parse(localStorage.getItem("cf26favs")||"[]"));
+let favOnly=localStorage.getItem("cf26favOnly")==="1";
+
+// 開いた日(香港の日付)に合わせてタブを選ぶ。開催日以外は 開催前→初日 / 終了後→最終日
+function pickDay(){
+  const t=hktNow().date, hit=DAYS.find(d=>d.date===t);
+  if(hit) return hit.id;
+  return t>DAYS[DAYS.length-1].date?DAYS[DAYS.length-1].id:DAYS[0].id;
+}
+let curDay = DAYS.some(d=>d.id===QS.get("day"))?QS.get("day"):pickDay();
+const day=()=>DAYS.find(d=>d.id===curDay);
+
+function nowInfo(){ return demo?{date:day().date,min:demoMin}:hktNow(); }
+
+function renderDayTabs(){
+  const box=$("#dayTabs"), today=hktNow().date; box.innerHTML="";
+  DAYS.forEach(d=>{
+    const b=document.createElement("button"); b.innerHTML=d.label+' <small>OPEN '+d.doors+'</small>';
+    b.className=(d.id===curDay?"active ":"")+(d.date===today?"today":"");
+    b.onclick=()=>{userPicked=true;curDay=d.id;renderDayTabs();renderTT();wData&&loadWeather();$("#ttWrap").scrollTo(0,0);updateNow(true)};
+    box.appendChild(b);
+  });
+  const hit=DAYS.some(d=>d.date===today);
+  const first=DAYS[0], last=DAYS[DAYS.length-1];
+  $("#dayBanner").innerHTML=hit?"":`<div class="banner">${today<first.date?`開催前のため、最初は初日（${first.label}）を表示しています。`:`開催終了後のため、最初は最終日（${last.label}）を表示しています。`}他の日は上のタブで切り替えられます。</div>`;
+}
+
+const slotKey=(d,x)=>d+"|"+x.s+"|"+x.a;
+const favCount=id=>SLOTS[id].filter(x=>x.g!=="FAMILY"&&favs.has(slotKey(id,x))).length;
+function renderGenreChips(){
+  const box=$("#genreChips"), sx=box.scrollLeft; box.innerHTML="";
+  const fb=document.createElement("button");
+  fb.className="chip fav"+(favOnly?" on":"");
+  fb.textContent=(favOnly?"★":"☆")+" お気に入りのみ ("+favCount(curDay)+")";
+  fb.onclick=()=>{favOnly=!favOnly;localStorage.setItem("cf26favOnly",favOnly?"1":"0");renderTT();updateNow()};
+  box.appendChild(fb);
+  const allOn=!favOnly&&activeGenres.size===Object.keys(GENRES).length;
+  const ab=document.createElement("button");
+  ab.className="chip all"+(allOn?" on":"");
+  ab.textContent="すべて表示";
+  ab.onclick=()=>{
+    favOnly=false; localStorage.setItem("cf26favOnly","0");
+    Object.keys(GENRES).forEach(g=>activeGenres.add(g));
+    renderTT(); updateNow();
+  };
+  box.appendChild(ab);
+  Object.entries(GENRES).forEach(([g,c])=>{
+    const b=document.createElement("button");
+    b.className="chip"+(activeGenres.has(g)?"":" off"); b.style.borderColor=c; b.textContent=g;
+    b.onclick=()=>{activeGenres.has(g)?activeGenres.delete(g):activeGenres.add(g);renderGenreChips();renderTT();updateNow()};
+    box.appendChild(b);
+  });
+  const nb=document.createElement("button");
+  nb.className="chip none"+(activeGenres.size===0?" on":"");
+  nb.textContent="すべて非表示";
+  nb.onclick=()=>{
+    favOnly=false; localStorage.setItem("cf26favOnly","0");
+    activeGenres.clear();
+    renderTT(); updateNow();
+  };
+  box.appendChild(nb);
+  box.scrollLeft=sx;   // 再描画しても横スクロール位置を保つ
+}
+function renderTT(){
+  renderGenreChips();
+  const d=day(), tt=$("#tt"), s=d.start*60, e=d.end*60;
+  const W=LABEL+STAGES.length*COLW, H=HEADH+(e-s)*PXM;
+  tt.style.width=W+"px"; tt.style.height=H+"px";
+  let h=`<div class="ttHead"><div class="ttCorner">HKT</div>${STAGES.map((st,i)=>`<div class="ttStage" data-stage="${i}">${st} 📍</div>`).join("")}</div>`;
+  for(let m=s;m<=e;m+=30) h+=`<div class="gridLine${m%60?" half":""}" style="top:${HEADH+(m-s)*PXM}px"></div>`;
+  STAGES.forEach((_,i)=>{h+=`<div class="colLine" style="left:${LABEL+i*COLW}px;top:${HEADH}px;height:${H-HEADH}px"></div>`});
+  let tc="";
+  for(let m=s;m<=e;m+=60) tc+=`<div class="hourLabel" style="top:${HEADH+(m-s)*PXM+2}px">${fmt(m)}</div>`;
+  h+=`<div class="tcWrap"><div class="timecol">${tc}</div></div>`;
+  let shown=0;
+  SLOTS[d.id].forEach(x=>{
+    const fam=x.g==="FAMILY";
+    if(!fam&&!activeGenres.has(x.g)) return;
+    if(favOnly&&(fam||!favs.has(slotKey(d.id,x)))) return;
+    shown++;
+    const hh=(x.b-x.a)*PXM-2, lines=hh>=112?4:hh>=86?3:2;
+    const left=LABEL+x.s*COLW+2, top=HEADH+(x.a-s)*PXM+1, k=slotKey(d.id,x);
+    const gl=(GENRE_SHORT[x.g]||x.g)+(x.c?" · "+x.c:"");
+    h+=`<div class="act${fam?" fam":""}${favs.has(k)?" fav":""}" data-k="${k}" data-s="${x.a}" data-e="${x.b}" ${fam?"":`data-url="${esc(spotifyUrl(x))}" title="${esc(x.name)} — Spotifyで開く${x.sg.length?"（"+esc(x.sg.slice(0,3).join(", "))+"）":""}"`}
+      style="left:${left}px;width:${COLW-4}px;top:${top}px;height:${hh}px;--cl:${lines};background:${GENRES[x.g]||"#555"}">
+      <b>${esc(x.name)}</b><i>${fmt(x.a)}-${fmt(x.b)}${fam?"":' <span class="sp">♫</span>'}</i>${fam?"":`<i>${esc(gl)}</i><span class="star">${favs.has(k)?"★":"☆"}</span>`}</div>`;
+  });
+  h+=`<div id="nowLine"><span id="nowTag"></span></div>`;
+  tt.innerHTML=h;
+  const fn=$("#favNote");
+  if(favOnly&&shown===0){
+    const others=DAYS.filter(o=>o.id!==d.id&&favCount(o.id)>0).map(o=>o.label+" "+favCount(o.id)+"件");
+    fn.style.display="block";
+    fn.innerHTML=favCount(d.id)===0?"この日（"+d.label+"）に☆をつけたアクトはありません。"+(others.length?"<br>他の日の☆: "+others.join(" / "):"")+"<br>☆は「お気に入りのみ」をOFFにして、アクト右上の☆をタップすると付けられます。":"ジャンルの絞り込みで、☆のアクトが全て隠れています。";
+  }else fn.style.display="none";
+  tt.querySelectorAll(".act:not(.fam)").forEach(el=>{
+    el.onclick=()=>window.open(el.dataset.url,"_blank","noopener");
+    el.querySelector(".star").onclick=ev=>{
+      ev.stopPropagation();
+      const k=el.dataset.k; favs.has(k)?favs.delete(k):favs.add(k);
+      localStorage.setItem("cf26favs",JSON.stringify([...favs]));
+      if(favOnly){renderTT();return}
+      el.classList.toggle("fav"); ev.currentTarget.textContent=favs.has(k)?"★":"☆"; renderGenreChips();
+    };
+  });
+  tt.querySelectorAll(".ttStage").forEach(el=>el.onclick=()=>{goTab("map");setTimeout(()=>focusStage(+el.dataset.stage),120)});
+  updateNow();
+}
+
+function nowAndNext(dayId,n,si){
+  const list=SLOTS[dayId].filter(x=>x.s===si&&x.g!=="FAMILY").sort((p,q)=>p.a-q.a);
+  return {list,cur:n===null?null:list.find(x=>n>=x.a&&n<x.b),nxt:n===null?null:list.find(x=>x.a>n)};
+}
+function updateNow(scroll){
+  const d=day(), ni=nowInfo(), line=$("#nowLine"); if(!line) return;
+  const isToday=ni.date===d.date, n=isToday?ni.min:null;
+  const s=d.start*60, e=d.end*60;
+  if(n===null||n<s||n>e){line.style.display="none"}
+  else{
+    line.style.display="block";
+    const y=HEADH+(n-s)*PXM;
+    line.style.top=(y-1)+"px";
+    $("#nowTag").textContent=fmt(n);
+    if(scroll) $("#ttWrap").scrollTop=Math.max(0,y-$("#ttWrap").clientHeight/3);
+  }
+  document.querySelectorAll(".act").forEach(el=>{
+    const a=+el.dataset.s,b=+el.dataset.e;
+    el.classList.toggle("now",n!==null&&n>=a&&n<b&&!el.classList.contains("fam"));
+    el.classList.toggle("past",n!==null&&n>=b);
+  });
+  refreshStagePins();
+}
+$("#demoToggle").onchange=e=>{
+  demo=e.target.checked; $("#demoSlider").disabled=!demo; $("#demoLabel").textContent=demo?fmt(demoMin):""; updateNow(true);
+};
+$("#demoSlider").oninput=e=>{demoMin=+e.target.value;$("#demoLabel").textContent=fmt(demoMin);updateNow(true)};
+$("#demoSlider").value=demoMin;
+
+/* ================= 2. 天気 (Open-Meteo) ================= */
+const WMO={0:["☀️","快晴"],1:["🌤️","晴れ"],2:["⛅","一部曇り"],3:["☁️","曇り"],45:["🌫️","霧"],48:["🌫️","霧"],
+ 51:["🌦️","霧雨"],53:["🌦️","霧雨"],55:["🌦️","霧雨"],61:["🌧️","小雨"],63:["🌧️","雨"],65:["🌧️","強い雨"],
+ 80:["🌦️","にわか雨"],81:["🌧️","にわか雨"],82:["⛈️","激しいにわか雨"],95:["⛈️","雷雨"],96:["⛈️","雷雨"],99:["⛈️","雷雨"]};
+let wData=null;
+async function loadWeather(){
+  try{
+    if(!wData){
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}`+
+       `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation`+
+       `&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m`+
+       `&timezone=Asia%2FHong_Kong&forecast_days=16`;
+      wData=await (await fetch(url)).json();
+      setTimeout(()=>wData=null,10*60*1000);
+    }
+    const j=wData,c=j.current,w=WMO[c.weather_code]||["❓","-"];
+    let warn="";
+    if(c.apparent_temperature>=32) warn=`<div class="warn">🥵 体感${c.apparent_temperature}℃：熱中症に注意</div>`;
+    $("#wCard").innerHTML=`<div class="note" style="margin-bottom:6px">会場周辺・現在（香港）</div><div class="wNow"><div class="big">${w[0]}</div><div><div style="font-size:32px;font-weight:bold">${c.temperature_2m}℃</div>
+      <div>${w[1]}（体感 ${c.apparent_temperature}℃）</div><div class="note">湿度 ${c.relative_humidity_2m}% / 風 ${c.wind_speed_10m}km/h / 降水 ${c.precipitation}mm</div></div></div>${warn}`;
+    const d=day(); $("#wTitle").textContent=d.label+" 時間別予報（HKT）";
+    const hb=$("#wHours"); hb.innerHTML="";
+    j.hourly.time.forEach((t,i)=>{
+      if(!t.startsWith(d.date)) return;
+      const hr=+t.slice(11,13); if(hr<d.start||hr>d.end) return;
+      const ww=WMO[j.hourly.weather_code[i]]||["❓",""];
+      hb.insertAdjacentHTML("beforeend",`<div class="wH"><div>${hr}:00</div><div class="e">${ww[0]}</div><div><b>${Math.round(j.hourly.temperature_2m[i])}℃</b></div><div>☔${j.hourly.precipitation_probability[i]}%</div><div>💨${Math.round(j.hourly.wind_speed_10m[i])}</div></div>`);
+    });
+    if(!hb.children.length) hb.innerHTML=`<div class="note">${d.date} の予報はまだ取得できません（予報は約16日前から表示されます）。</div>`;
+  }catch(err){$("#wCard").textContent="天気を取得できませんでした: "+err.message}
+}
+
+/* ================= 3. 地図（公式会場マップ画像 + ピン） ================= */
+let map, markers=[], stageMarkers={}, activePoi=new Set(Object.keys(POI_LABEL).filter(k=>!POI_DEFAULT_OFF.has(k)));
+const ll=(x,y)=>[MAP_H-y,x];
+const MAP_BOUNDS=[[0,0],[MAP_H,MAP_W]];
+$("#gmapLink").href=`https://www.google.com/maps/search/?api=1&query=${CONFIG.lat},${CONFIG.lon}`;
+
+function stagePopup(si){
+  const d=day(), ni=nowInfo(), n=ni.date===d.date?ni.min:null;
+  const {list,cur}=nowAndNext(d.id,n,si);
+  let h=`<b>${STAGES[si]}</b><div style="color:#666;font-size:11px;margin-bottom:4px">${d.label}</div>`;
+  list.forEach(x=>{
+    h+=`<div class="pl${cur===x?" nw":""}"><span>${fmt(x.a)}</span><a href="${esc(spotifyUrl(x))}" target="_blank" rel="noopener">${esc(x.name)}</a>${cur===x?" ▶":""}</div>`;
+  });
+  return h||"出演情報なし";
+}
+function initMap(){
+  if(map) return;
+  map=L.map("map",{crs:L.CRS.Simple,minZoom:-2,maxZoom:2,zoomSnap:0.25,attributionControl:false});
+  L.imageOverlay("venue-map.webp",MAP_BOUNDS).addTo(map);
+  map.fitBounds(MAP_BOUNDS);
+  map.setMaxBounds([[-150,-150],[MAP_H+150,MAP_W+150]]);
+  POIS.forEach(([type,icon,name,x,y,si])=>{
+    const isStage=type==="stage";
+    const html=isStage?`<div class="pin stage" data-si="${si}">${icon} ${name}</div>`:`<div class="pin" title="${esc(name)}">${icon}</div>`;
+    const m=L.marker(ll(x,y),{icon:L.divIcon({html,className:"pinwrap",iconSize:[0,0]}),zIndexOffset:isStage?1000:0});
+    m.bindPopup(isStage?()=>stagePopup(si):`<b>${esc(name)}</b>`);
+    m._type=type;
+    if(isStage) stageMarkers[si]=m;
+    markers.push(m);
+    if(activePoi.has(type)) m.addTo(map);
+  });
+  const box=$("#poiChips");
+  Object.entries(POI_LABEL).forEach(([k,v])=>{
+    const b=document.createElement("button"); b.className="chip"+(activePoi.has(k)?"":" off"); b.textContent=v;
+    b.onclick=()=>{activePoi.has(k)?activePoi.delete(k):activePoi.add(k);b.classList.toggle("off",!activePoi.has(k));
+      markers.forEach(m=>activePoi.has(m._type)?m.addTo(map):map.removeLayer(m));};
+    box.appendChild(b);
+  });
+  refreshStagePins();
+}
+function focusStage(si){
+  initMap(); map.invalidateSize();
+  const m=stageMarkers[si]; if(!m) return;
+  map.setView(m.getLatLng(),0.5,{animate:true}); setTimeout(()=>m.openPopup(),250);
+}
+function refreshStagePins(){   // 出演中のステージのピンを赤くする
+  if(!map) return;
+  const d=day(), ni=nowInfo(), n=ni.date===d.date?ni.min:null;
+  document.querySelectorAll(".pin.stage").forEach(el=>{
+    const {cur}=nowAndNext(d.id,n,+el.dataset.si); el.classList.toggle("live",!!cur);
+  });
+}
+$("#resetMap").onclick=()=>{initMap();map.fitBounds(MAP_BOUNDS)};
+
+/* 出店リスト（会場マップ記載）。[表示名, 検索語(中国語名があれば併記)] → 香港の実店舗を Googleマップで検索 */
+const SHOPS = [
+  ["AMEX GOURMET CLUB",[
+    ["N+ BURGER","N+ BURGER"],
+    ["LIN HEUNG LAU 蓮香樓","蓮香樓 Lin Heung Lau"],
+    ["EMMER","EMMER"],
+    ["NODI","NODI"],
+    ["HASHTAG B","Hashtag B"],
+    ["CHRISLY CAFE 華星冰室","華星冰室 Chrisly Cafe"]]],
+  ["ORBIT FOOD BLOCK",[
+    ["EXPLICIT SPICES 香料案內所","香料案內所 Explicit Spices"],
+    ["TEEM TONE FAI 甜筒暉","甜筒暉 Teem Tone Fai"],
+    ["EL MACHO","EL MACHO"],
+    ["BEEF & LIBERTY","Beef & Liberty"],
+    ["A LITTLE TREAT 小甜頭","小甜頭 A Little Treat"],
+    ["BENGAL BROTHERS","Bengal Brothers"]]],
+  ["PARK FOOD BLOCK",[
+    ["POTATO CORNER","Potato Corner"],
+    ["LUIGI'S","Luigi's"],
+    ["SNACK BABY","Snack Baby"],
+    ["SMOKE & BARREL","Smoke & Barrel"],
+    ["DIDI'S MOMO","Didi's Momo"]]],
+  ["MILD & WILD",[
+    ["DRUNK APE","Drunk Ape"],
+    ["BOATS","Boats"],
+    ["LAM HEUNG LING 林香檸","林香檸 Lam Heung Ling"],
+    ["NEON TIGER","Neon Tiger"]]],
+  ["CAFFEINE CORNER",[
+    ["WANPO 萬波","萬波 Wanpo"],
+    ["BOATS","Boats"]]],
+];
+$("#shopAreas").innerHTML=SHOPS.map(([area,list])=>
+  `<div class="shopArea"><h3>${esc(area)}</h3><div class="shopList">`+
+  list.map(([label,q])=>{
+    const m=label.match(/^(.*?)\s*([\u3400-\u9fff（）()]+)$/);   // 末尾の中国語名は小さめに
+    const html=m?`${esc(m[1])} <small>${esc(m[2])}</small>`:esc(label);
+    return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q+" Hong Kong")}" target="_blank" rel="noopener">${html} ↗</a>`;
+  }).join("")+`</div></div>`).join("");
+
+/* ================= 為替 (HKD ⇄ JPY) ================= */
+const FX_KEY="cf26fx";
+let fx=null;            // {rate: 1HKD=?JPY, date, src, fetched}
+let fxLast="HKD";       // 最後に入力した側
+function fxParse(v){ const n=parseFloat(String(v).replace(/[,\s　]/g,"").replace(/[０-９．]/g,c=>c==="．"?".":String.fromCharCode(c.charCodeAt(0)-65248))); return isFinite(n)?n:null; }
+function fxFmt(n,dec){ return n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:dec}); }
+function fxCalc(){
+  if(!fx) return;
+  const hk=$("#fxHKD"), jp=$("#fxJPY");
+  if(fxLast==="HKD"){ const v=fxParse(hk.value); jp.value=v===null?"":fxFmt(v*fx.rate,0); }
+  else{ const v=fxParse(jp.value); hk.value=v===null?"":fxFmt(v/fx.rate,2); }
+}
+function fxRender(note){
+  if(!fx) return;
+  $("#fxRate").innerHTML=`1 HKD = <b>${fx.rate.toFixed(2)}</b> JPY<span class="note" style="font-weight:normal">　（1 JPY = ${(1/fx.rate).toFixed(4)} HKD）</span>`;
+  const ago=Math.round((Date.now()-fx.fetched)/60000);
+  $("#fxMeta").textContent=`レート基準日: ${fx.date}（${fx.src}） ・ 取得: ${ago<1?"たった今":ago<60?ago+"分前":Math.round(ago/60)+"時間前"}${note?" ・ "+note:""}`;
+  fxCalc();
+}
+async function loadFx(force){
+  if(!fx){ try{fx=JSON.parse(localStorage.getItem(FX_KEY)||"null")}catch(e){} if(fx) fxRender("保存済みのレート") }
+  if(!force&&fx&&Date.now()-fx.fetched<30*60*1000) return;   // 30分以内なら再取得しない
+  const sources=[
+    async()=>{const j=await (await fetch("https://api.frankfurter.dev/v1/latest?base=HKD&symbols=JPY")).json(); return {rate:j.rates.JPY,date:j.date,src:"Frankfurter"}},
+    async()=>{const j=await (await fetch("https://open.er-api.com/v6/latest/HKD")).json(); if(j.result!=="success") throw 0; return {rate:j.rates.JPY,date:(j.time_last_update_utc||"").slice(5,16),src:"ExchangeRate-API"}}
+  ];
+  for(const f of sources){
+    try{
+      const r=await f(); if(!(r.rate>0)) throw 0;
+      fx={...r,fetched:Date.now()}; localStorage.setItem(FX_KEY,JSON.stringify(fx)); fxRender(); return;
+    }catch(e){}
+  }
+  if(fx) fxRender("最新の取得に失敗したため保存済みのレートを表示");
+  else $("#fxRate").textContent="レートを取得できませんでした（オフライン？）";
+}
+$("#fxHKD").addEventListener("input",()=>{fxLast="HKD";fxCalc()});
+$("#fxJPY").addEventListener("input",()=>{fxLast="JPY";fxCalc()});
+[["HKD",[5,10,20,50,100,200,500,1000]],["JPY",[500,1000,3000,5000,10000]]].forEach(([c,list])=>{
+  list.forEach(v=>{
+    const b=document.createElement("button"); b.className="chip"; b.textContent=(c==="HKD"?"HK$":"¥")+v.toLocaleString();
+    b.onclick=()=>{
+      // 違う通貨のボタンを押したら、それまでの入力は両方リセットして押した通貨から始める
+      const cur=(fxLast===c?fxParse($("#fx"+c).value):0)||0;
+      if(fxLast!==c){$("#fxHKD").value="";$("#fxJPY").value=""}
+      $("#fx"+c).value=String(Math.round((cur+v)*100)/100);
+      fxLast=c; fxCalc();
+    };
+    $("#fxQuick"+c).appendChild(b);
+  });
+});
+$("#fxClear").onclick=()=>{$("#fxHKD").value="";$("#fxJPY").value="";fxLast="HKD"};
+loadFx();   // 起動時に先読み（香港で継続しているときもタブを開くと更新）
+
+/* ================= 4. X（リンク誘導のみ） ================= */
+const xurl=q=>"https://x.com/search?q="+encodeURIComponent(q)+"&f=live";
+$("#xLinks").innerHTML=
+  CONFIG.xQueries.map(([t,q,s])=>`<a href="${xurl(q)}" target="_blank" rel="noopener">${esc(t)}<small>${esc(s)}</small></a>`).join("")+
+  `<a href="https://x.com/${CONFIG.xOfficial}" target="_blank" rel="noopener">@${esc(CONFIG.xOfficial)} 公式アカウント<small>Clockenflap 公式の投稿・お知らせを見る</small></a>`;
+
+
+/* ================= オフライン表示 / PWA ================= */
+function netUpdate(){ $("#netBar").classList.toggle("show",!navigator.onLine); }
+addEventListener("online",()=>{netUpdate();wData=null;loadFx(true);loadWeather()});
+addEventListener("offline",netUpdate); netUpdate();
+
+let deferredInstall=null;
+const isStandalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function showInstall(){
+  if(isStandalone||localStorage.getItem("cf26instClosed")==="1") return;
+  $("#instBox").classList.add("show");
+  if(deferredInstall){ $("#instBtn").style.display=""; $("#instText").textContent="ボタンを押すとホーム画面に追加できます。オフラインでも開けます。"; }
+  else if(isIOS){ $("#instText").innerHTML="Safariで開いて、下の <b>共有ボタン（□↑）</b> → <b>「ホーム画面に追加」</b> を選んでください。オフラインでも開けます。"; }
+  else { $("#instText").textContent="ブラウザのメニューから「ホーム画面に追加」「アプリをインストール」を選んでください。"; }
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;showInstall()});
+$("#instBtn").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; $("#instBox").classList.remove("show"); };
+$("#instClose").onclick=()=>{localStorage.setItem("cf26instClosed","1");$("#instBox").classList.remove("show")};
+addEventListener("appinstalled",()=>$("#instBox").classList.remove("show"));
+showInstall();
+
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  addEventListener("load",()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+    navigator.serviceWorker.addEventListener("message",e=>{ if(e.data==="updated") $("#updBar").classList.add("show"); });
+  });
+  $("#updBar").onclick=()=>location.reload();
+}
+
+/* ================= 起動 ================= */
+renderDayTabs(); renderGenreChips(); renderTT(); updateNow(true);
+setInterval(()=>{
+  if(!demo){
+    // 開いたままゲートを跨いだ（日付が変わった）場合は、手動で選んでいなければ当日タブへ
+    if(!userPicked&&pickDay()!==curDay){curDay=pickDay();renderDayTabs();renderTT();updateNow(true);return}
+    updateNow();
+  }
+},15000);
+if(["tt","weather","map","fx","x"].includes(QS.get("tab"))) goTab(QS.get("tab"));
+</script>
+</body>
+</html>
