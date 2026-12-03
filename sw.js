@@ -4,7 +4,7 @@
  * ファイルを更新して公開したら VER の数字を上げると、確実に古いキャッシュが破棄されます。 */
 const VER = "cf26-v2";
 const CORE = [
-const VER = "cf26-v14";
+const VER = "cf26-v17";
   "./index.html",
   "./manifest.webmanifest",
   "./venue-map.webp",

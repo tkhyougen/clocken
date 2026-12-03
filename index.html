@@ -39,16 +39,16 @@ section.active{display:block}
 .chip.all{border-color:#7cd4ff;color:#7cd4ff}
 .chip.all.on{background:#7cd4ff;color:#0f1a17;font-weight:bold}
 #favNote{font-size:12px;color:var(--sub);background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:8px}
-#ttWrap{overflow:auto;position:relative;border-radius:12px;background:var(--card);height:74vh;min-height:420px;-webkit-overflow-scrolling:touch}
+#ttWrap{overflow:auto;position:relative;border-radius:12px;background:var(--card);height:calc(100vh - 215px);height:calc(100dvh - 215px);min-height:380px;-webkit-overflow-scrolling:touch}
 #tt{position:relative}
-.ttHead{position:sticky;top:0;z-index:9;display:flex;height:40px}
-.ttCorner{position:sticky;left:0;z-index:10;flex:none;width:44px;background:#23382f;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:9px;color:var(--sub);display:flex;align-items:center;justify-content:center}
-.ttStage{flex:none;width:110px;background:var(--card2);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:10px;font-weight:bold;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;cursor:pointer;padding:0 3px}
+.ttHead{position:sticky;top:0;z-index:9;display:flex;height:var(--headh,40px)}
+.ttCorner{position:sticky;left:0;z-index:10;flex:none;width:var(--label,44px);background:#23382f;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:9px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.ttStage{flex:none;width:var(--colw,110px);background:var(--card2);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:10px;font-weight:bold;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;cursor:pointer;padding:0 3px}
 .gridLine{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
 .gridLine.half{border-top:1px dashed #243a31}
 .colLine{position:absolute;width:0;border-left:1px solid var(--line)}
 .tcWrap{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6}
-.timecol{position:sticky;left:0;width:44px;height:100%;background:#1c2e27;border-right:1px solid var(--line);pointer-events:auto}
+.timecol{position:sticky;left:0;width:var(--label,44px);height:100%;background:#1c2e27;border-right:1px solid var(--line);pointer-events:auto}
 .hourLabel{position:absolute;right:4px;font-size:11px;color:var(--sub)}
 .act{position:absolute;border-radius:8px;padding:3px 5px;font-size:12px;overflow:hidden;color:#fff;line-height:1.2;cursor:pointer}
 .act b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl,2);line-clamp:var(--cl,2);overflow:hidden;word-break:break-word;padding-right:18px;font-size:12px}
@@ -106,6 +106,18 @@ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .chip.danger{border-color:#ff6f7d;color:#ff9aa4}
 a{color:#7cd4ff}
 .note{font-size:11px;color:var(--sub);line-height:1.5}
+#ttBox{position:relative;margin:0 -12px}
+#ttBox #ttWrap{border-radius:0}
+#genreChips .zoomChip{position:sticky;left:12px;z-index:3;background:var(--bg);border-color:#ffffff99;font-weight:bold;margin-right:2px}
+#tt.cpt .ttCorner{font-size:8px}
+#tt.cpt .ttStage{font-size:8.5px;padding:0 1px;line-height:1.15;letter-spacing:-.2px}
+#tt.cpt .hourLabel{right:3px;font-size:10px}
+#tt.cpt .act{padding:2px 3px;border-radius:5px;font-size:9px;line-height:1.15}
+#tt.cpt .act b{padding-right:0;font-size:9px;letter-spacing:-.2px;line-height:1.15;word-break:normal;overflow-wrap:anywhere}
+#tt.cpt .act i{font-size:8.5px;line-height:1.2}
+#tt.cpt .act .star{top:auto;bottom:0;width:20px;height:20px;font-size:13px}
+#tt.cpt .act.fam{font-size:8px}
+#tt.cpt .act.now{outline-width:2px}
 .shopArea{margin-bottom:12px}
 .shopArea h3{margin:0 0 6px;font-size:13px;color:var(--accent)}
 .shopList{display:flex;flex-wrap:wrap;gap:6px}
@@ -127,9 +139,9 @@ a{color:#7cd4ff}
   <div id="dayBanner"></div>
   <div class="chips" id="genreChips"></div>
   <div id="favNote" style="display:none"></div>
-  <div id="ttWrap"><div id="tt"></div></div>
+  <div id="ttBox"><div id="ttWrap"><div id="tt"></div></div></div>
   <div class="note" style="margin:6px 2px">
-    ※ アクトをタップ → <b>Spotify</b>が開きます。右上の☆でお気に入り（端末に保存）。ステージ名（上の見出し）をタップ → 地図で場所を表示。縦にスクロールで時間、横にスクロールでステージが動きます。<br>
+    ※ アクトをタップ → <b>Spotify</b>が開きます。右上の☆でお気に入り（端末に保存）。ステージ名（上の見出し）をタップ → 地図で場所を表示。ジャンル行の左端の <b>🔍</b> で表示サイズ（全体／標準／拡大）を切り替えられます。<br>
     ※ 時刻はすべて<b>香港時間(HKT)</b>。日本時間は −1時間（HKT 21:00 = JST 22:00）。
   </div>
   <div class="card" id="instBox">
@@ -459,6 +471,7 @@ const spotifyUrl=x=>x.url||("https://open.spotify.com/search/"+encodeURIComponen
 function goTab(t){
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.t===t));
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id==="s-"+t));
+  if(t==="tt"){const w=$("#ttWrap"); if(w.clientWidth&&(w.clientWidth+"x"+w.clientHeight+"/"+zoom)!==layoutKey) renderTT()}
   if(t==="map"){initMap();setTimeout(()=>map.invalidateSize(),50)}
   if(t==="weather") loadWeather();
   if(t==="fx") loadFx();
@@ -466,7 +479,22 @@ function goTab(t){
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>goTab(b.dataset.t));
 
 /* ================= 1. タイムテーブル ================= */
-const LABEL=44, COLW=110, HEADH=40, PXM=2.2;   // 時間軸の幅 / 1ステージの列幅 / ヘッダ高 / 1分あたりpx
+let LABEL=44, COLW=110, HEADH=40, PXM=2.2, COMPACT=false;   // 時間軸の幅 / 1ステージの列幅 / ヘッダ高 / 1分あたりpx（表示サイズで変わる）
+const ZOOMS=[["fit","全体"],["mid","標準"],["big","拡大"]];
+let zoom=localStorage.getItem("cf26zoom"); if(!ZOOMS.some(z=>z[0]===zoom)) zoom="mid";
+const STAGE_SHORT=["HARBOUR<br>FLAP","ORBIT","PARK","ROBOT","POLY*<br>TECHNIC","MINKY<br>MAX"];
+let layoutKey="";
+function layout(d){
+  const wrap=$("#ttWrap"), w=wrap.clientWidth||360, hgt=wrap.clientHeight||560, span=(d.end-d.start)*60;
+  layoutKey=w+"x"+hgt+"/"+zoom;
+  if(zoom==="big"){LABEL=44;COLW=110;HEADH=40;PXM=2.2;COMPACT=false}
+  else{
+    COMPACT=true; LABEL=22; HEADH=32;
+    COLW=Math.min(130,Math.floor((w-LABEL)/STAGES.length));      // 6ステージが横幅に収まる
+    PXM=zoom==="fit"?Math.max(.8,Math.min(2.2,(hgt-HEADH-2)/span)):1.5;   // 全体=縦も画面に収める
+  }
+}
+function setZoomLabel(){ const b=$("#zoomBtn"); if(b) b.textContent="🔍 "+ZOOMS.find(z=>z[0]===zoom)[1]; }
 const GENRE_SHORT={ELECTRONIC:"ELECTRO"};
 const activeGenres=new Set(Object.keys(GENRES));
 let demo=false, demoMin=19*60, userPicked=false;
@@ -501,6 +529,11 @@ const slotKey=(d,x)=>d+"|"+x.s+"|"+x.a;
 const favCount=id=>SLOTS[id].filter(x=>x.g!=="FAMILY"&&favs.has(slotKey(id,x))).length;
 function renderGenreChips(){
   const box=$("#genreChips"), sx=box.scrollLeft; box.innerHTML="";
+  const zb=document.createElement("button");
+  zb.className="chip zoomChip"; zb.id="zoomBtn"; zb.title="表示サイズを切り替え";
+  zb.textContent="🔍 "+ZOOMS.find(z=>z[0]===zoom)[1];
+  zb.onclick=zoomNext;
+  box.appendChild(zb);
   const fb=document.createElement("button");
   fb.className="chip fav"+(favOnly?" on":"");
   fb.textContent=(favOnly?"★":"☆")+" お気に入りのみ ("+favCount(curDay)+")";
@@ -536,13 +569,16 @@ function renderGenreChips(){
 function renderTT(){
   renderGenreChips();
   const d=day(), tt=$("#tt"), s=d.start*60, e=d.end*60;
+  layout(d); setZoomLabel();
   const W=LABEL+STAGES.length*COLW, H=HEADH+(e-s)*PXM;
   tt.style.width=W+"px"; tt.style.height=H+"px";
-  let h=`<div class="ttHead"><div class="ttCorner">HKT</div>${STAGES.map((st,i)=>`<div class="ttStage" data-stage="${i}">${st} 📍</div>`).join("")}</div>`;
+  tt.className=COMPACT?"cpt":"";
+  tt.style.setProperty("--label",LABEL+"px"); tt.style.setProperty("--colw",COLW+"px"); tt.style.setProperty("--headh",HEADH+"px");
+  let h=`<div class="ttHead"><div class="ttCorner">HKT</div>${STAGES.map((st,i)=>`<div class="ttStage" data-stage="${i}">${COMPACT?STAGE_SHORT[i]:st+" 📍"}</div>`).join("")}</div>`;
   for(let m=s;m<=e;m+=30) h+=`<div class="gridLine${m%60?" half":""}" style="top:${HEADH+(m-s)*PXM}px"></div>`;
   STAGES.forEach((_,i)=>{h+=`<div class="colLine" style="left:${LABEL+i*COLW}px;top:${HEADH}px;height:${H-HEADH}px"></div>`});
   let tc="";
-  for(let m=s;m<=e;m+=60) tc+=`<div class="hourLabel" style="top:${HEADH+(m-s)*PXM+2}px">${fmt(m)}</div>`;
+  for(let m=s;m<=e;m+=60) tc+=`<div class="hourLabel" style="top:${HEADH+(m-s)*PXM+2}px">${COMPACT?pad(m/60):fmt(m)}</div>`;
   h+=`<div class="tcWrap"><div class="timecol">${tc}</div></div>`;
   let shown=0;
   SLOTS[d.id].forEach(x=>{
@@ -550,12 +586,15 @@ function renderTT(){
     if(!fam&&!activeGenres.has(x.g)) return;
     if(favOnly&&(fam||!favs.has(slotKey(d.id,x)))) return;
     shown++;
-    const hh=(x.b-x.a)*PXM-2, lines=hh>=112?4:hh>=86?3:2;
+    const hh=(x.b-x.a)*PXM-2;
+    let lines, showG=true;
+    if(COMPACT){ showG=hh>=62; lines=Math.max(1,Math.min(4,Math.floor((hh-6-10-(showG?10:0))/10.5))); }
+    else lines=hh>=112?4:hh>=86?3:2;
     const left=LABEL+x.s*COLW+2, top=HEADH+(x.a-s)*PXM+1, k=slotKey(d.id,x);
-    const gl=(GENRE_SHORT[x.g]||x.g)+(x.c?" · "+x.c:"");
-    h+=`<div class="act${fam?" fam":""}${favs.has(k)?" fav":""}" data-k="${k}" data-s="${x.a}" data-e="${x.b}" ${fam?"":`data-url="${esc(spotifyUrl(x))}" title="${esc(x.name)} — Spotifyで開く${x.sg.length?"（"+esc(x.sg.slice(0,3).join(", "))+"）":""}"`}
+    const gl=COMPACT?(x.c||""):(GENRE_SHORT[x.g]||x.g)+(x.c?" · "+x.c:"");
+    h+=`<div class="act${fam?" fam":""}${favs.has(k)?" fav":""}" data-k="${k}" data-s="${x.a}" data-e="${x.b}" ${fam?"":`data-url="${esc(spotifyUrl(x))}" title="${esc(x.name)}（${x.g}${x.c?" / "+x.c:""}）— Spotifyで開く${x.sg.length?"（"+esc(x.sg.slice(0,3).join(", "))+"）":""}"`}
       style="left:${left}px;width:${COLW-4}px;top:${top}px;height:${hh}px;--cl:${lines};background:${GENRES[x.g]||"#555"}">
-      <b>${esc(x.name)}</b><i>${fmt(x.a)}-${fmt(x.b)}${fam?"":' <span class="sp">♫</span>'}</i>${fam?"":`<i>${esc(gl)}</i><span class="star">${favs.has(k)?"★":"☆"}</span>`}</div>`;
+      <b>${esc(x.name)}</b><i>${COMPACT&&!showG&&!fam?fmt(x.a):fmt(x.a)+"-"+fmt(x.b)}${fam||COMPACT?"":' <span class="sp">♫</span>'}</i>${fam?"":`${showG&&gl?`<i>${esc(gl)}</i>`:""}<span class="star">${favs.has(k)?"★":"☆"}</span>`}</div>`;
   });
   h+=`<div id="nowLine"><span id="nowTag"></span></div>`;
   tt.innerHTML=h;
@@ -602,6 +641,14 @@ function updateNow(scroll){
   });
   refreshStagePins();
 }
+function zoomNext(){
+  const i=ZOOMS.findIndex(z=>z[0]===zoom); zoom=ZOOMS[(i+1)%ZOOMS.length][0];
+  localStorage.setItem("cf26zoom",zoom); renderTT(); $("#ttWrap").scrollTo(0,0); updateNow(true);
+}
+let rzTimer;
+addEventListener("resize",()=>{clearTimeout(rzTimer);rzTimer=setTimeout(()=>{
+  const w=$("#ttWrap"); if(w.clientWidth&&(w.clientWidth+"x"+w.clientHeight+"/"+zoom)!==layoutKey) renderTT();
+},200)});
 $("#demoToggle").onchange=e=>{
   demo=e.target.checked; $("#demoSlider").disabled=!demo; $("#demoLabel").textContent=demo?fmt(demoMin):""; updateNow(true);
 };
