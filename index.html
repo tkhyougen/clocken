@@ -115,7 +115,7 @@ a{color:#7cd4ff}
 #tt.cpt .act{padding:2px 3px;border-radius:5px;font-size:9px;line-height:1.15}
 #tt.cpt .act b{padding-right:0;font-size:9px;letter-spacing:-.2px;line-height:1.15;word-break:normal;overflow-wrap:anywhere}
 #tt.cpt .act i{font-size:8.5px;line-height:1.2}
-#tt.cpt .act .star{top:auto;bottom:0;width:20px;height:20px;font-size:13px}
+#tt.cpt .act .star{top:auto;bottom:0;width:18px;height:18px;font-size:12px}
 #tt.cpt .act.fam{font-size:8px}
 #tt.cpt .act.now{outline-width:2px}
 .shopArea{margin-bottom:12px}
@@ -238,7 +238,7 @@ const CONFIG = {
   tz: "Asia/Hong_Kong",
   lat: 22.2839043, lon: 114.1625083,        // OpenStreetMap(Nominatim)より
   xQueries: [                                // Xの検索リンク。[表示名, 検索語, 補足]
-    ["#Clockenflap の最新投稿", "#Clockenflap", "いちばん基本"],
+    ["Clockenflap の最新投稿", "clockenflap", "いちばん基本（ハッシュタグなしの検索）"],
     ["クロッケンフラップ の投稿", "クロッケンフラップ", "カタカナ表記の投稿（日本から行く人向け）"],
     ["#CF26", "#CF26", "略称タグ（※公式タグは要確認）"],
   ],
@@ -495,7 +495,7 @@ function layout(d){
   }
 }
 function setZoomLabel(){ const b=$("#zoomBtn"); if(b) b.textContent="🔍 "+ZOOMS.find(z=>z[0]===zoom)[1]; }
-const GENRE_SHORT={ELECTRONIC:"ELECTRO"};
+const GENRE_SHORT={ELECTRONIC:"ELECTRO"}, GENRE_C={ELECTRONIC:"ELEC"};
 const activeGenres=new Set(Object.keys(GENRES));
 let demo=false, demoMin=19*60, userPicked=false;
 let favs=new Set(JSON.parse(localStorage.getItem("cf26favs")||"[]"));
@@ -587,14 +587,14 @@ function renderTT(){
     if(favOnly&&(fam||!favs.has(slotKey(d.id,x)))) return;
     shown++;
     const hh=(x.b-x.a)*PXM-2;
-    let lines, showG=true;
-    if(COMPACT){ showG=hh>=62; lines=Math.max(1,Math.min(4,Math.floor((hh-6-10-(showG?10:0))/10.5))); }
+    let lines, showG=true; const sht=COMPACT&&hh<62, tiny=COMPACT&&!fam&&hh<36;   // sht: 短いブロック(時刻は開始のみ)
+    if(COMPACT){ lines=tiny?1:Math.max(1,Math.min(4,Math.floor((hh-6-10-(fam?0:10))/10.5))); }
     else lines=hh>=112?4:hh>=86?3:2;
     const left=LABEL+x.s*COLW+2, top=HEADH+(x.a-s)*PXM+1, k=slotKey(d.id,x);
-    const gl=COMPACT?(x.c||""):(GENRE_SHORT[x.g]||x.g)+(x.c?" · "+x.c:"");
+    const gl=COMPACT?(GENRE_C[x.g]||x.g)+(x.c?"·"+x.c:""):(GENRE_SHORT[x.g]||x.g)+(x.c?" · "+x.c:"");
     h+=`<div class="act${fam?" fam":""}${favs.has(k)?" fav":""}" data-k="${k}" data-s="${x.a}" data-e="${x.b}" ${fam?"":`data-url="${esc(spotifyUrl(x))}" title="${esc(x.name)}（${x.g}${x.c?" / "+x.c:""}）— Spotifyで開く${x.sg.length?"（"+esc(x.sg.slice(0,3).join(", "))+"）":""}"`}
       style="left:${left}px;width:${COLW-4}px;top:${top}px;height:${hh}px;--cl:${lines};background:${GENRES[x.g]||"#555"}">
-      <b>${esc(x.name)}</b><i>${COMPACT&&!showG&&!fam?fmt(x.a):fmt(x.a)+"-"+fmt(x.b)}${fam||COMPACT?"":' <span class="sp">♫</span>'}</i>${fam?"":`${showG&&gl?`<i>${esc(gl)}</i>`:""}<span class="star">${favs.has(k)?"★":"☆"}</span>`}</div>`;
+      <b>${esc(x.name)}</b><i>${tiny?fmt(x.a)+" "+(GENRE_C[x.g]||x.g):sht&&!fam?fmt(x.a):fmt(x.a)+"-"+fmt(x.b)}${fam||COMPACT?"":' <span class="sp">♫</span>'}</i>${fam?"":`${showG&&gl&&!tiny?`<i>${esc(gl)}</i>`:""}<span class="star">${favs.has(k)?"★":"☆"}</span>`}</div>`;
   });
   h+=`<div id="nowLine"><span id="nowTag"></span></div>`;
   tt.innerHTML=h;
